@@ -52,7 +52,7 @@ main{position:relative;z-index:1}
 <button id="mute" hidden>Mute music</button>
 <main>
 <section id="home">
-  <div><h1>Secret Santa spin</h1><p style="color:#fff">Spin the wheel, hear the carols, and a teammate gets the gift.</p></div>
+  <div><h1>Secret Santa spin</h1><p style="color:#fff">Spin the wheel, hear the carols, and send a teammate a mystery gift.</p></div>
   <div class="scene" id="scene"></div>
   <div class="cols">
   <form class="card" id="fJoin"><h2>Join the room</h2>
@@ -61,11 +61,11 @@ main{position:relative;z-index:1}
     <label for="jNum">Your phone number</label><input id="jNum" type="tel" inputmode="tel" maxlength="18" autocomplete="tel" required>
     <p class="small">Only Santa, the admin, can see your number.</p>
     <p><button class="go" style="width:100%">Ask to join</button></p></form>
-  <form class="card" id="fHost"><h2>Admin</h2><p id="hTxt"></p>
+  <form class="card" id="fHost" hidden><h2>Admin</h2><p id="hTxt"></p>
     <label for="hPw">Admin password</label><input id="hPw" type="password" minlength="4" autocomplete="off" required>
     <p><button style="width:100%" id="hBtn"></button></p>
-    <p><button type="button" id="hReset" class="small" hidden>Forgot it? Start a new room</button></p></form>
-  </div>
+  </form>
+  </div><p style="text-align:center"><button type="button" id="hShow" class="small">I am the admin</button></p>
 </section>
 <section id="wait" hidden><svg viewBox="0 0 64 64" data-i="tree"></svg><div class="big" id="wSay">Santa is checking the list</div><p id="wSub">You will enter the room as soon as you are approved.</p></section>
 <section id="play" hidden>
@@ -77,15 +77,15 @@ main{position:relative;z-index:1}
       <form class="row" id="fAdd" style="margin-top:10px"><input class="grow" style="width:auto" id="addName" maxlength="24" placeholder="Someone with no phone" aria-label="Name of someone with no phone"><button>Add</button></form></div>
     <div class="card"><h2>Room code</h2><div class="big code" id="aCode"></div><p id="aLinkTxt" class="small"></p><div class="row"><button class="go" id="aWa">Send on WhatsApp</button><button id="aCopy">Copy invite</button></div>
       <p class="small">Keep this page open on your phone. It runs the game.</p></div>
-    <div class="card" id="aPrank" hidden><h2>Chilli prank running</h2><p id="aPrankTxt"></p><button class="gold" id="aReveal">Reveal the real gift now</button></div>
+    <div class="card" id="aPrank" hidden><h2>Prank running</h2><p id="aPrankTxt"></p><button class="gold" id="aReveal">Reveal the prank now</button></div>
     <div class="card"><h2>Christmas music</h2><p class="small">Plays at the same moment on every phone.</p><label for="sSong">Carol</label><select id="sSong"><option value="all">All three carols</option><option value="0">Jingle Bells</option><option value="1">We Wish You a Merry Christmas</option><option value="2">Deck the Halls</option></select><p><button class="go" id="aMusic">Play for everyone</button></p></div>
     <div class="card"><h2>Settings</h2><label for="sMode">Who receives the gift</label><select id="sMode"><option value="random">Random person</option><option value="choose">The spinner chooses</option></select>
-      <label for="sMins">Reveal the chilli prank after</label><select id="sMins"><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select></div>
-    <div class="card"><h2>Gifts</h2><p id="aCount" class="small"></p><ul id="aGifts"></ul><form class="row" id="fGift"><input class="grow" style="width:auto" id="giftName" maxlength="40" placeholder="Another gift" aria-label="Another gift"><button>Add</button></form></div>
-    <div class="card"><h2>Only for you</h2><ul><li><svg viewBox="0 0 64 64" data-i="blu"></svg><span class="grow"><b>Bla Bli Blu perfume</b><br><span class="small">Kept off the wheel. Players never see it.</span></span></li></ul>
+      <label for="sMins">Reveal the prank after</label><select id="sMins"><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select></div>
+    <div class="card"><h2>Gifts</h2><p id="aCount" class="small"></p><p><button id="aPeek">Show real gift names</button></p><p class="small">Only this phone can show them. Hide them before anyone looks at your screen.</p><ul id="aGifts"></ul><form class="row" id="fGift"><input class="grow" style="width:auto" id="giftName" maxlength="40" placeholder="Another gift" aria-label="Another gift"><input class="grow" style="width:auto" id="giftClue" maxlength="90" placeholder="Its strange clue" aria-label="Its strange clue"><button>Add</button></form></div>
+    <div class="card"><h2>Only for you</h2><ul><li><svg viewBox="0 0 64 64" data-i="box"></svg><span class="grow"><b id="mine">Hidden</b><br><span class="small">Kept off the wheel. Players never see it.</span></span></li></ul>
       <p class="row"><button id="aLock">Lock admin</button><button id="aEnd">End room</button></p></div>
     </div></div>
-  <div class="cols" id="lists"><div class="card"><h2>Who got what</h2><ul id="lGot"></ul></div><div class="card" id="cSack"><h2>Still in the sack</h2><ul id="lSack"></ul></div></div>
+  <div class="cols" id="lists"><div class="card"><h2>Who got what clue</h2><ul id="lGot"></ul></div><div class="card" id="cSack"><h2>Still in the sack</h2><ul id="lSack"></ul></div></div>
 </section>
 </main>
 <div id="pop" role="dialog" aria-modal="true" hidden></div><div id="toast" role="status" hidden></div>
@@ -111,21 +111,15 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return 
 // Unbiased pick: secure random numbers, with rejection so no item is favoured.
 const rnd=n=>{const m=Math.floor(2**32/n)*n,a=new Uint32Array(1);do crypto.getRandomValues(a);while(a[0]>=m);return a[0]%n};
 const any=a=>a[rnd(a.length)],mk=n=>Array.from({length:n},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[rnd(31)]).join('');
-const hash=s=>{let a=5381,b=52711;for(const c of 'santa'+s){a=Math.imul(a,33)^c.charCodeAt(0);b=Math.imul(b,31)^c.charCodeAt(0)}return (a>>>0)+'-'+(b>>>0)};
+const PASS='Ayp1MS7T+YfsLcCzNCMrWKNP4j+eYJNMR/6tFWrIIa+L';const isAdmin=p=>{let h=nacl.hash(new TextEncoder().encode('santaspin|'+p));for(let i=0;i<8000;i++)h=nacl.hash(h);return b64(h).slice(0,44)===PASS};
 
-const bottle=(c,d)=>`<path d="M26 8h12v10H26z" fill="#3a0913"/><rect x="16" y="18" width="32" height="40" rx="7" fill="${c}"/><path d="M36 18h5a7 7 0 0 1 7 7v26a7 7 0 0 1-7 7h-5z" fill="${d}"/><rect x="21" y="31" width="22" height="14" rx="2" fill="#fff"/>`;
-const dog=(c,e)=>`<ellipse cx="32" cy="50" rx="23" ry="10" fill="${c}"/><circle cx="32" cy="30" r="19" fill="${c}"/><path d="M15 17q-10 5-8 22 8 5 12-5zM49 17q10 5 8 22-8 5-12-5z" fill="${e}"/><ellipse cx="32" cy="38" rx="9" ry="7" fill="#fff4e2"/><ellipse cx="32" cy="35" rx="4" ry="3" fill="#3a0913"/><circle cx="25" cy="27" r="2.6" fill="#3a0913"/><circle cx="39" cy="27" r="2.6" fill="#3a0913"/>`;
-const ICON={dogb:dog('#e08a2e','#7a3d16'),dogw:dog('#f3e6d6','#a34a20'),van:bottle('#e0a878','#c78753'),aqua:bottle('#38c0c4','#1d9aa3'),blu:bottle('#4d7df0','#2f58c4'),
-book:`<rect x="12" y="6" width="42" height="52" rx="4" fill="#6b3fa0"/><path d="M12 10a4 4 0 0 1 4-4h3v52h-3a4 4 0 0 1-4-4z" fill="#4c2a78"/>${[0,45,90,135].map(a=>`<ellipse cx="36" cy="32" rx="14" ry="5" fill="none" stroke="#ffc94d" stroke-width="2.5" transform="rotate(${a} 36 32)"/>`).join('')}<circle cx="36" cy="32" r="4" fill="#ff7c93"/>`,
-lamp:`<path d="M16 48h32l4 10H12z" fill="#b07a45"/><circle cx="32" cy="28" r="22" fill="#ffe7a3"/><path d="M32 6a22 22 0 0 1 0 44 30 30 0 0 0 0-44z" fill="#ffd36b"/><path d="M24 42V31h13l4-8 4 2-5 9v8h-3v-7H27v7zM41 23l-3-7M42 23l4-7" fill="#8a5a2b" stroke="#8a5a2b" stroke-width="1.6"/>`,
+const ICON={
 tree:`<path d="M28 48h8v10h-8z" fill="#7a3d16"/><path d="M32 4 46 24h-6l10 13h-7l9 13H12l9-13h-7l10-13h-6z" fill="#1b8a5f"/><path d="M32 4 46 24h-6l10 13h-7l9 13H32z" fill="#0f6b48"/><circle cx="27" cy="33" r="2.5" fill="#ffc94d"/><circle cx="38" cy="43" r="2.5" fill="#ff7c93"/><circle cx="33" cy="20" r="2.5" fill="#fff"/>`,
-eda:`<path d="M12 8h40l-3 6 3 44H12l3-44z" fill="#f4efe4"/><path d="M38 8h14l-3 6 3 44H38z" fill="#ddd3c0"/><path d="M18 42q2-18 28-20-2 20-28 20z" fill="#4faa3c"/><circle cx="26" cy="36" r="4" fill="#8bd46e"/><circle cx="33" cy="31" r="4" fill="#8bd46e"/><circle cx="40" cy="27" r="3" fill="#8bd46e"/>`,
-chi:`<path d="M44 16q9 20-10 34Q24 57 8 56q18-6 21-20 2-10 5-18z" fill="#3f9b2f"/><path d="M44 16q9 20-10 34 6-16 2-33z" fill="#2c7a20"/><path d="M31 19q7-7 15-2l5-10" fill="none" stroke="#1d5a18" stroke-width="5" stroke-linecap="round"/>`,
 box:`<rect x="10" y="26" width="44" height="32" rx="3" fill="#d32b48"/><rect x="6" y="18" width="52" height="11" rx="3" fill="#ef4c67"/><path d="M28 18h8v40h-8z" fill="#ffc94d"/><path d="M32 18Q14 16 20 7q7-3 12 11 5-14 12-11 6 9-12 11z" fill="#ffc94d"/>`};
 const ic=k=>`<svg viewBox="0 0 64 64" aria-hidden="true">${ICON[k]||ICON.box}</svg>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ICON[e.dataset.i]);
-const GIFTS=[['Brown plush dog','dogb'],['White plush dog','dogw'],['Vokka Uff Vanilla perfume','van'],['Vokka Thai Aqua perfume','aqua'],['Mandala colouring book','book'],['Deer crystal ball lamp','lamp'],['Mini Christmas tree','tree'],['Himalayan salt edamame','eda'],['Green chilli, 100 g','chi',1]];
-$('scene').innerHTML=`<svg viewBox="0 0 800 380" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Snowy hill with a tree, a sack and gifts"><rect width="800" height="380" fill="#b5152f"/><circle cx="620" cy="90" r="52" fill="#ffd9a0"/><path d="M0 230Q180 120 400 210T800 170V380H0z" fill="#d9536a"/><path d="M0 290Q220 200 460 270T800 240V380H0z" fill="#f7c9d0"/><g transform="translate(110 40) scale(4.2)">${ICON.tree}</g><path d="M0 330Q260 270 520 312T800 300V380H0z" fill="#fff"/><path d="M400 322q-26-110 34-142-22-24 2-34 22 12 44 0 26 10 4 34 62 34 34 142-60 16-118 0z" fill="#8c0d23"/><path d="M480 180q66 32 38 142-24 8-50 8 34-80 12-150z" fill="#6d0719"/><path d="M432 180h52" stroke="#ffc94d" stroke-width="10" stroke-linecap="round"/><g transform="translate(300 245) scale(1.5)">${ICON.dogb}</g><g transform="translate(530 238) scale(1.5)">${ICON.lamp}</g><g transform="translate(626 262) scale(1.2)">${ICON.box}</g>${Array.from({length:34},(_,i)=>`<circle cx="${i*137%800}" cy="${i*83%240}" r="${2+i%3}" fill="#fff"/>`).join('')}</svg>`;
+const VAULT='KDbx5XSqaRXp35uT0nf1GAaHj28cSK4U.Yxy+JzddFvu2yedMuPFgL024zKn4SHRLHYRRYc2r6rF/RlvME4owAh+/4QtijbplIb5bwpgCeF/HawX/F+gb6vO/GPkcBZ/li8wub8IVw3UXqNnbSG3fq8KpzcOOX9azwLEFhNHJH7QLJKL62ovo4naMOxnnA4E354IM4AFL0uaIoM8J/vRorltQK3SazoOAOLBvc7yNxzuavGAQP96hv2xuwyexF7iZYO6zeQU/nau9gZa+gAb101dssPRfC3pm6BHvyEVUcWzDe809+hjvPIbb5Zy7eqS5x+RVkyoE7bqxUyWMzDQKa6jyHEtrGK8ZsBghBjdGE4C2mHPveVkLhifMJ/3dK2SAYt2Vn5jnmoVTM6u3vIj4ZDeaGxiZtu/yrd0u2JzAogWNV8anvyIS35UyXgvW7Uo8hLiZy3W2DClB98E7mSgh/2V0XeGcLT2T15hqRdqoMIZmAeQcyMrr+IZ9+tOp+VoKlY7ZHorH43yJYHzVLpU3GvwDHBei/16BPEch+SvG17SaL7dfKZ4wwJd5eVrMB4oFp2VxokGoBqphwRXt5vxvW9LJU0pSnrhkxk5yHo04DwdB+7dd8XAjLubmItLqDRLuW05viU/+SLOQlmhGiaiOzj/n5wI9LPCc0n+RoneJAeV7oySKA5niZW30DNBspx0o4LgFCx6dHyahzq0KJ4dtav1OJbr0bI0AqyXyMOtP/+XBoFHGVZz7TJJ1fGffqnJIT1Sfj6QG5M323vsI3wXUga9p9YBIhxzvqsfqJgZFHuRSlbk92cZ6FFhwWjHYi18Wdpz818/Os0kTxoQmWSaNx5tv5wTKVJL3OHuX1GvNNKHF9eM5igwZ1/H+pimyapIEWho/UxpyUkYHUpqctaECVQ56GKQ5+G8s3Zy6mtkjUGm6fH1CraBABVYW5372KCx740K9PXg69kEPvfiJrEPD2QkNkyMloLsElq0EkEQS/VdfhDWsA+bfSf7XHgYygfVijtsiRdPkaYM6pkOMs394XG0=';const openVault=p=>{let h=nacl.hash(new TextEncoder().encode('santagifts|'+p));for(let i=0;i<8000;i++)h=nacl.hash(h);const[n,d]=VAULT.split('.').map(ub),o=nacl.secretbox.open(d,n,h.slice(0,32));return o&&JSON.parse(new TextDecoder().decode(o))};
+$('scene').innerHTML=`<svg viewBox="0 0 800 380" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Snowy hill with a tree, a sack and wrapped gifts"><rect width="800" height="380" fill="#b5152f"/><circle cx="620" cy="90" r="52" fill="#ffd9a0"/><path d="M0 230Q180 120 400 210T800 170V380H0z" fill="#d9536a"/><path d="M0 290Q220 200 460 270T800 240V380H0z" fill="#f7c9d0"/><g transform="translate(110 40) scale(4.2)">${ICON.tree}</g><path d="M0 330Q260 270 520 312T800 300V380H0z" fill="#fff"/><path d="M400 322q-26-110 34-142-22-24 2-34 22 12 44 0 26 10 4 34 62 34 34 142-60 16-118 0z" fill="#8c0d23"/><path d="M480 180q66 32 38 142-24 8-50 8 34-80 12-150z" fill="#6d0719"/><path d="M432 180h52" stroke="#ffc94d" stroke-width="10" stroke-linecap="round"/><g transform="translate(300 245) scale(1.5)">${ICON.box}</g><g transform="translate(530 238) scale(1.5)">${ICON.box}</g><g transform="translate(626 262) scale(1.2)">${ICON.box}</g>${Array.from({length:34},(_,i)=>`<circle cx="${i*137%800}" cy="${i*83%240}" r="${2+i%3}" fill="#fff"/>`).join('')}</svg>`;
 
 let role=null,S=null,V=null,me=null,code='',seqSeen=0,clients=[],toastT;
 const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3500)};
@@ -177,11 +171,11 @@ function onState(m){if(!(m.seq>seqSeen))return;seqSeen=m.seq;
 function leave(){clients.forEach(c=>c.end(true));clients=[];store.del('ss-join');location.hash='';setTimeout(()=>location.reload(),1800)}
 
 /* admin engine: only the admin's device picks results */
-const save=()=>store.set('ss-room',S),P=id=>S.players.find(p=>p.id===id),G=id=>S.gifts.find(g=>g.id===id);
+const save=()=>store.set('ss-room2',S),P=id=>S.players.find(p=>p.id===id),G=id=>S.gifts.find(g=>g.id===id);
 const left=()=>S.gifts.filter(g=>!g.used),real=()=>left().filter(g=>!g.mock),takers=by=>S.players.filter(p=>!p.gift&&p.id!==by);
 const busy=()=>['spinning','naming','choose'].includes(S.phase),online=p=>p.man||Date.now()-p.seen<45e3;
 function send(){S.seq=Math.max(S.seq+1,Date.now());save();V=view();pub('state',V,true);draw()}
-function view(){const t=S.turn,ph=S.phase;return{seq:S.seq,pk:S.pk,no:S.blocked,music:S.music||null,phase:ph,mode:S.mode,gifts:S.gifts.map(({id,name,icon,used})=>({id,name,icon,used:!!used})),
+function view(){const t=S.turn,ph=S.phase;return{seq:S.seq,pk:S.pk,no:S.blocked,music:S.music||null,phase:ph,mode:S.mode,gifts:S.gifts.map(g=>({id:g.id,used:!!g.used,clue:g.used||(t&&ph!=='ready'&&t.hit===g.id)?g.clue:''})),
   players:S.players.map(p=>({id:p.id,name:p.name,on:online(p),gift:p.gift||null,joke:!!p.joke})),
   turn:t&&{n:t.n,by:t.by,wheel:t.wheel,hit:ph==='ready'?null:t.hit,to:ph==='naming'||ph==='reveal'?t.to:null},show:S.show||null}}
 function onAct(m){if(m.a==='t'){if(Number.isFinite(m.c)&&(P(m.id)||S.wait.some(w=>w.id===m.id)))pub('pong/'+m.id,{c:m.c,s:Date.now()});return}
@@ -195,7 +189,7 @@ const uniq=n=>{let x=n,i=2;while(S.players.some(p=>p.name.toLowerCase()===x.toLo
 function approve(id){const w=S.wait.find(x=>x.id===id);if(!w)return;S.wait=S.wait.filter(x=>x!==w);S.players.push({id,name:uniq(w.name),num:w.num,k:w.k,seen:Date.now()});send()}
 function chance(id){if(busy())return toast('Let this spin finish first.');
   if(!real().length)return toast('No gifts left on the wheel.');
-  if(S.pend&&real().length<2)return toast('Reveal the chilli prank first. The last gift belongs to that person.');
+  if(S.pend&&real().length<2)return toast('Reveal the prank first. The last gift belongs to that person.');
   if(!takers(id).length)return toast('Nobody else is waiting for a gift. Pick another spinner.');
   S.prev=JSON.stringify({gifts:S.gifts,players:S.players,pend:S.pend});
   S.turn={n:mk(8),by:id,wheel:left().filter(g=>!g.mock||!S.pend).map(g=>g.id),hit:null,to:null};S.phase='ready';send();scrollTo({top:0,behavior:'smooth'})}
@@ -214,7 +208,7 @@ function tick(){if(S.phase==='spinning'&&Date.now()>S.until){if(S.mode==='choose
   else if(S.phase==='naming'&&Date.now()>S.until)land();
   else if(S.pend&&Date.now()>S.pend.at&&!busy()&&real().length)reveal();
   const o=S.players.map(p=>+online(p)).join('');if(o!==tick.o){tick.o=o;send()}else if(Date.now()-S.seq>12e3)send();
-  if(S.pend){const s=Math.max(0,Math.ceil((S.pend.at-Date.now())/1000));$('aPrankTxt').textContent=`${P(S.pend.to)?.name||'Someone'} thinks the gift is a chilli. The real gift shows in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}.`}}
+  if(S.pend){const s=Math.max(0,Math.ceil((S.pend.at-Date.now())/1000));$('aPrankTxt').textContent=`${P(S.pend.to)?.name||'Someone'} got the prank gift. The page tells them it was a joke in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}.`}}
 let ticker;function startAdmin(){role='admin';code=S.code;if(S.music)$('sSong').value=S.music.song;$('home').hidden=true;$('play').hidden=$('admin').hidden=false;$('cSack').hidden=true;$('sMode').value=S.mode;$('sMins').value=S.mins;$('aCode').textContent=code;
   $('aLinkTxt').textContent=/^http/.test(location.protocol)?'The invite has the link and this code.':'This page is open as a file, so it has no link yet. Put it online first, or send the same file to everyone.';
   V=view();draw();connect();ticker=setInterval(tick,400);awake()}
@@ -225,15 +219,15 @@ const invite=()=>(/^http/.test(location.protocol)?`Join our Secret Santa spin: $
 let rot=0,spun='',wheelKey='',seen=null,popped=null,shuf;
 const C=['#fff','#0f5a41','#ffc94d','#f3a6b2'];
 function drawWheel(ids){const k=ids.join();if(k===wheelKey)return;wheelKey=k;rot=0;const n=ids.length,cx=200,cy=236,R=172,pt=(a,r)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)].map(v=>v.toFixed(1)).join(' ');
-  const seg=ids.map((id,i)=>{const g=V.gifts.find(x=>x.id===id)||{},a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n,m=(a+b)/2,col=n%4===1&&i===n-1&&n>1?'#e98a3a':C[i%4];
+  const seg=ids.map((id,i)=>{const a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n,m=(a+b)/2,col=n%4===1&&i===n-1&&n>1?'#e98a3a':C[i%4];
     const z=Math.min(66,n>6?400/n+14:66),q=n===1?[cx,cy-110]:pt(m,118).split(' ').map(Number);
-    return (n===1?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#fff"/>`:`<path d="M${cx} ${cy}L${pt(a,R)}A${R} ${R} 0 ${n===1||b-a>Math.PI?1:0} 1 ${pt(b,R)}z" fill="${col}"/>`)+`<g transform="rotate(${m*180/Math.PI*(n>1)} ${q[0]} ${q[1]})"><svg x="${q[0]-z/2}" y="${q[1]-z/2}" width="${z}" height="${z}" viewBox="0 0 64 64">${ICON[g.icon]||ICON.box}</svg></g>`}).join('');
-  $('wheelbox').innerHTML=`<svg viewBox="0 0 400 430" role="img" aria-label="Gift wheel with ${n} gifts"><path d="M200 0v30" stroke="#ffc94d" stroke-width="4"/><circle cx="200" cy="30" r="13" fill="none" stroke="#ffc94d" stroke-width="6"/><rect x="172" y="40" width="56" height="24" rx="5" fill="#ffc94d"/><path d="M205 40h18a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5h-18z" fill="#dfa52b"/><circle cx="200" cy="244" r="186" fill="#8c0d23"/><circle cx="200" cy="236" r="186" fill="#d32b48"/><g id="rot">${n?seg:`<circle cx="200" cy="236" r="172" fill="#fff"/>`}</g><circle cx="200" cy="236" r="30" fill="#fff"/><path d="m200 214 6 14 15 1-11 10 3 15-13-8-13 8 3-15-11-10 15-1z" fill="#b5152f"/><path d="M182 50h36l-18 38z" fill="#3a0913"/></svg>`}
+    return (n===1?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#fff"/>`:`<path d="M${cx} ${cy}L${pt(a,R)}A${R} ${R} 0 ${n===1||b-a>Math.PI?1:0} 1 ${pt(b,R)}z" fill="${col}"/>`)+`<g transform="rotate(${m*180/Math.PI*(n>1)} ${q[0]} ${q[1]})"><svg x="${q[0]-z/2}" y="${q[1]-z/2}" width="${z}" height="${z}" viewBox="0 0 64 64">${ICON.box}<text x="32" y="52" text-anchor="middle" font-size="24" font-weight="800" fill="#fff" stroke="#8c0d23" stroke-width="4" paint-order="stroke">?</text></svg></g>`}).join('');
+  $('wheelbox').innerHTML=`<svg viewBox="0 0 400 430" role="img" aria-label="Wheel with ${n} mystery gifts"><path d="M200 0v30" stroke="#ffc94d" stroke-width="4"/><circle cx="200" cy="30" r="13" fill="none" stroke="#ffc94d" stroke-width="6"/><rect x="172" y="40" width="56" height="24" rx="5" fill="#ffc94d"/><path d="M205 40h18a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5h-18z" fill="#dfa52b"/><circle cx="200" cy="244" r="186" fill="#8c0d23"/><circle cx="200" cy="236" r="186" fill="#d32b48"/><g id="rot">${n?seg:`<circle cx="200" cy="236" r="172" fill="#fff"/>`}</g><circle cx="200" cy="236" r="30" fill="#fff"/><path d="m200 214 6 14 15 1-11 10 3 15-13-8-13 8 3-15-11-10 15-1z" fill="#b5152f"/><path d="M182 50h36l-18 38z" fill="#3a0913"/></svg>`}
 function aim(id,go){const n=wheelKey.split(',').length,i=Math.max(0,wheelKey.split(',').indexOf(id)),s=360/n,el=$('rot');if(!el)return;
   const to=(go?360*7:0)+(n===1?0:360-(i+.5)*s);el.style.transition=go?'transform 6s cubic-bezier(.12,.72,.08,1)':'none';if(go)el.getBoundingClientRect();el.style.transform=`rotate(${to}deg)`}
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<36;i++){const d=document.createElement('i');d.className='fall';d.style.cssText=`left:${Math.random()*98}%;background:${['#fff','#ffc94d','#1d9a68','#f3a6b2'][i%4]};animation-delay:${Math.random()}s`;document.body.append(d);setTimeout(()=>d.remove(),4300)}}
-const nm=id=>id===me?.id?'You':V.players.find(p=>p.id===id)?.name||'Someone',gf=id=>V.gifts.find(g=>g.id===id)||{name:'Gift'};
-const prize=id=>`<div class="prize">${ic(gf(id).icon)}<span>${esc(gf(id).name)}</span></div>`;
+const nm=id=>id===me?.id?'You':V.players.find(p=>p.id===id)?.name||'Someone',gf=id=>V.gifts.find(g=>g.id===id)||{clue:''},real1=id=>role==='admin'&&peek?S.gifts.find(g=>g.id===id)?.name||'':'';let peek=false;
+const prize=id=>`<div class="prize">${ic('box')}<span>${esc(gf(id).clue)}${real1(id)?`<br><b style="color:var(--red)">${esc(real1(id))}</b>`:''}</span></div>`;
 let stageKey='';
 function draw(){if(!V)return;const t=V.turn,ph=V.phase,mine=t&&me&&t.by===me.id,adm=role==='admin';
   
@@ -242,17 +236,17 @@ function draw(){if(!V)return;const t=V.turn,ph=V.phase,mine=t&&me&&t.by===me.id,
   const key=[ph,t?.n,t?.to,ph==='choose'?V.players.map(p=>p.id+p.gift).join():'',V.players.length,wheelKey].join('|');
   if(key!==stageKey){stageKey=key;clearInterval(shuf);let say='',sub='',act='';const by=t&&nm(t.by),you=by==='You';
     if(ph==='lobby'){const all=V.players.length&&V.players.every(p=>p.gift);say=all?'Every gift is out. Merry Christmas!':adm?(V.players.length<2?'Waiting for your team':'Who spins first?'):'You are in the room';sub=all?'':adm?`${V.players.length} joined so far`:'Santa will give someone the chance to spin.'}
-    if(ph==='ready'){say=you?'Your chance to spin!':`${by} has the chance`;sub=you?'Whatever you land on goes to a teammate.':'Watch the wheel.';if(mine||adm)act=`<button class="gold" data-a="spin">${mine?'Spin':'Spin for them'}</button>`}
+    if(ph==='ready'){say=you?'Your chance to spin!':`${by} has the chance`;sub=you?'A mystery gift will go to a teammate.':'Watch the wheel.';if(mine||adm)act=`<button class="gold" data-a="spin">${mine?'Spin':'Spin for them'}</button>`}
     if(ph==='spinning'){say=you?'You are spinning…':`${by} is spinning…`}
     if(ph==='choose'){say=you?'Who gets it?':`${by} is choosing who gets it`;sub=prize(t.hit);if(mine||adm)act='<div id="pick">'+V.players.filter(p=>!p.gift&&p.id!==t.by).map(p=>`<button data-to="${esc(p.id)}">${esc(p.name)}</button>`).join('')+'</div>'}
     if(ph==='naming'){say='…';sub=prize(t.hit)}
     if(ph==='reveal'){const r=nm(t.to);say=r==='You'?`${by} gave you a gift!`:`${by} gifted ${r}`;sub=prize(t.hit);if(seen!==null){confetti();chime()}}
     $('say').textContent=say;$('sub').innerHTML=sub.startsWith('<')?sub:esc(sub);$('act').innerHTML=act;
     if(ph==='naming'){const w=V.players.filter(p=>p.id!==t.by&&(!p.gift));let i=0;const f=()=>$('say').textContent='For '+(w[i++%w.length]?.name||'…');if(w.length){f();shuf=setInterval(f,130)}}}
-  const s=V.show?.n||'';if(seen===null)seen=s;else if(s!==seen){seen=s;if(s){const y=nm(V.show.to)==='You';$('pop').innerHTML=`<div class="big">The chilli was a prank!</div><p>${y?'Your':esc(nm(V.show.to))+"'s"} real gift is</p>${prize(V.show.gift)}<p><button class="gold" id="popX">Merry Christmas</button></p>`;$('pop').hidden=false;$('popX').onclick=()=>$('pop').hidden=true;$('popX').focus();confetti();chime();setTimeout(()=>$('pop').hidden=true,15e3)}}
+  const s=V.show?.n||'';if(seen===null)seen=s;else if(s!==seen){seen=s;if(s){const y=nm(V.show.to)==='You';$('pop').innerHTML=`<div class="big">Santa was joking!</div><p>That first gift was a prank. The only clue about ${y?'your':esc(nm(V.show.to))+"'s"} real gift:</p>${prize(V.show.gift)}<p><button class="gold" id="popX">Merry Christmas</button></p>`;$('pop').hidden=false;$('popX').onclick=()=>$('pop').hidden=true;$('popX').focus();confetti();chime();setTimeout(()=>$('pop').hidden=true,15e3)}}
   const got=V.players.filter(p=>p.gift);
-  $('lGot').innerHTML=V.players.length?[...got,...V.players.filter(p=>!p.gift)].map(p=>`<li>${p.gift?ic(gf(p.gift).icon):`<span class="dot ${p.on?'on':''}"></span>`}<span class="grow"><b>${esc(nm(p.id))}</b><br><span class="small">${p.gift?esc(gf(p.gift).name)+(p.joke?', after a chilli prank':''):'Waiting for a gift'}</span></span></li>`).join(''):'<li>Nobody has joined yet.</li>';
-  $('lSack').innerHTML=V.gifts.filter(g=>!g.used).map(g=>`<li>${ic(g.icon)}<span class="grow">${esc(g.name)}</span></li>`).join('')||'<li>The sack is empty.</li>';
+  $('lGot').innerHTML=V.players.length?[...got,...V.players.filter(p=>!p.gift)].map(p=>`<li>${p.gift?ic('box'):`<span class="dot ${p.on?'on':''}"></span>`}<span class="grow"><b>${esc(nm(p.id))}</b><br><span class="small">${p.gift?esc(gf(p.gift).clue)+(real1(p.gift)?`<br><b>${esc(real1(p.gift))}</b>`:'')+(p.joke?'<br>Survived the prank':''):'Waiting for a gift'}</span></span></li>`).join(''):'<li>Nobody has joined yet.</li>';
+  {const l=V.gifts.filter(g=>!g.used).length;$('lSack').innerHTML=l?`<li>${ic('box')}<span class="grow">${l} mystery gift${l>1?'s':''}. Nobody knows what is inside.</span></li>`:'<li>The sack is empty.</li>'}
   if(adm)drawAdmin()}
 function html(id,h){if($(id)._h!==h){$(id)._h=h;$(id).innerHTML=h}}
 function drawAdmin(){const b=busy();$('aWaitC').hidden=!S.wait.length;$('aMusic').textContent=S.music?'Stop the music':'Play for everyone';
@@ -260,7 +254,7 @@ function drawAdmin(){const b=busy();$('aWaitC').hidden=!S.wait.length;$('aMusic'
   html('aPlayers',S.players.map(p=>`<li><span class="dot ${online(p)?'on':''}" title="${online(p)?'Online':'Offline'}"></span><span class="grow"><b>${esc(p.name)}</b><br><span class="small">${p.num?esc(p.num)+'<br>':''}${[p.spun&&'Has spun',p.gift?'Has a gift':'No gift yet'].filter(Boolean).join('<br>')}</span></span><button data-c="${p.id}" ${b?'disabled':''}>Give chance</button><button data-x="${p.id}" ${b||p.gift?'disabled':''} aria-label="Remove ${esc(p.name)}">✕</button></li>`).join('')||'<li>Send the invite. People you approve show up here.</li>');
   $('aRand').disabled=b;$('aUndo').disabled=!S.prev||S.phase!=='reveal';$('aPrank').hidden=!S.pend;$('aReveal').disabled=b;
   const r=real().length,w=S.players.filter(p=>!p.gift).length+(S.pend?1:0);$('aCount').textContent=`${r} real gifts left for ${w} people.`+(w>r?` Add ${w-r} more so nobody misses out.`:'');
-  html('aGifts',S.gifts.map(g=>`<li>${ic(g.icon)}<span class="grow">${esc(g.name)}<br><span class="small">${g.mock?'Prank gift. ':''}${g.used?'Given':'On the wheel'}</span></span>${g.used?'':`<button data-g="${g.id}" ${b||S.phase==='ready'?'disabled':''} aria-label="Remove ${esc(g.name)}">✕</button>`}</li>`).join(''))}
+  html('aGifts',S.gifts.map(g=>`<li>${ic('box')}<span class="grow">${peek?`<b>${esc(g.name)}</b><br>`:''}${esc(g.clue)}<br><span class="small">${peek&&g.mock?'Prank gift. ':''}${g.used?'Given':'On the wheel'}</span></span>${g.used?'':`<button data-g="${g.id}" ${b||S.phase==='ready'?'disabled':''} aria-label="Remove this gift">✕</button>`}</li>`).join(''))}
 
 /* events */
 $('aWait').onclick=e=>{const d=e.target.dataset;if(d.ok)approve(d.ok);if(d.no){S.wait=S.wait.filter(w=>w.id!==d.no);S.blocked.push(d.no);send()}};
@@ -274,21 +268,22 @@ for(let i=0;i<22;i++){const f=document.createElement('i'),z=3+i%4*2;f.className=
 $('act').onclick=e=>{const b=e.target.closest('button');if(!b||!V.turn)return;b.disabled=true;setTimeout(()=>b.disabled=false,2500);const n=V.turn.n;
   if(b.dataset.a==='spin')role==='admin'?spin():act({a:'spin',n});if(b.dataset.to)role==='admin'?give(b.dataset.to):act({a:'give',n,to:b.dataset.to})};
 $('aPlayers').onclick=e=>{const d=e.target.dataset;if(d.c)chance(d.c);if(d.x){if(S.phase==='ready'&&S.turn.by===d.x){S.phase='lobby';S.turn=null}if(S.phase==='reveal'){S.phase='lobby';S.turn=null;S.prev=null}S.blocked.push(d.x);S.players=S.players.filter(p=>p.id!==d.x);send()}};
-$('aGifts').onclick=e=>{const g=e.target.dataset.g;if(!g)return;if(S.pend&&!G(g).mock&&real().length<2)return toast('Keep one gift for the chilli prank.');S.gifts=S.gifts.filter(x=>x.id!==g);S.prev=null;send()};
+$('aGifts').onclick=e=>{const g=e.target.dataset.g;if(!g)return;if(S.pend&&!G(g).mock&&real().length<2)return toast('Keep one gift for the prank.');S.gifts=S.gifts.filter(x=>x.id!==g);S.prev=null;send()};
+$('aPeek').onclick=()=>{peek=!peek;stageKey='';$('aPeek').textContent=peek?'Hide real gift names':'Show real gift names';$('mine').textContent=peek?S.mine:'Hidden';const x=seen;seen=null;draw();seen=x};
 $('aRand').onclick=randomSpinner;$('aReveal').onclick=reveal;
 $('aUndo').onclick=()=>{const o=JSON.parse(S.prev),old=Object.fromEntries(o.players.map(p=>[p.id,p]));S.gifts=o.gifts;S.pend=o.pend;S.players.forEach(p=>{p.gift=old[p.id]?.gift;p.spun=old[p.id]?.spun});S.prev=null;S.phase='lobby';S.turn=null;send()};
 $('sMode').onchange=e=>{S.mode=e.target.value;save()};$('sMins').onchange=e=>{S.mins=+e.target.value;save()};
 $('fAdd').onsubmit=e=>{e.preventDefault();const n=$('addName').value.trim();if(!n)return;S.players.push({id:mk(10),name:uniq(n),man:true,seen:0});$('addName').value='';send()};
-$('fGift').onsubmit=e=>{e.preventDefault();const n=$('giftName').value.trim();if(!n)return;S.gifts.push({id:mk(6),name:n,icon:'box'});S.prev=null;$('giftName').value='';send()};
+$('fGift').onsubmit=e=>{e.preventDefault();const n=$('giftName').value.trim();if(!n)return;S.gifts.push({id:mk(6),name:n,clue:$('giftClue').value.trim()||'Even Santa is a little worried about this one.'});S.prev=null;$('giftName').value=$('giftClue').value='';send()};
 $('aWa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent(invite()),'_blank');
 $('aCopy').onclick=async()=>{try{await navigator.clipboard.writeText(invite());toast('Invite copied.')}catch{toast('Could not copy. The room code is '+code)}};
 $('aLock').onclick=()=>location.reload();
 let sure=0;$('aEnd').onclick=e=>{if(!sure){sure=1;e.target.textContent='Tap again to erase the room';setTimeout(()=>{sure=0;e.target.textContent='End room'},4000);return}
-  clearInterval(ticker);pub('state',{seq:Date.now()+1,end:1});setTimeout(()=>{pub('state',null,true);store.del('ss-room');setTimeout(()=>location.reload(),700)},700)};
-const old=store.get('ss-room');$('hTxt').textContent=old?`Room ${old.code} is saved on this phone.`:'Choose a password. It locks the admin controls on this phone.';$('hBtn').textContent=old?'Open my room':'Create the room';$('hReset').hidden=!old;
-$('hReset').onclick=()=>{store.del('ss-room');location.reload()};
-$('fHost').onsubmit=e=>{e.preventDefault();const pw=hash($('hPw').value);$('hPw').value='';if(old){if(old.pw!==pw)return toast('Wrong password.');S=old}
-  else{const kp=nacl.box.keyPair();S={code:mk(6),pw,sk:b64(kp.secretKey),pk:b64(kp.publicKey),wait:[],music:null,seq:0,phase:'lobby',mode:'random',mins:3,players:[],blocked:[],turn:null,pend:null,show:null,prev:null,gifts:GIFTS.map(([name,icon,mock])=>({id:mk(6),name,icon,mock:!!mock}))}}save();audio();startAdmin()};
+  clearInterval(ticker);pub('state',{seq:Date.now()+1,end:1});setTimeout(()=>{pub('state',null,true);store.del('ss-room2');setTimeout(()=>location.reload(),700)},700)};
+const old=store.get('ss-room2');$('hTxt').textContent=old?`Room ${old.code} is saved on this phone.`:'Only Santa can create the room.';$('hBtn').textContent=old?'Open my room':'Create the room';
+$('hShow').onclick=()=>{$('fHost').hidden=false;$('hShow').hidden=true;$('hPw').focus()};if(old)$('hShow').click();
+$('fHost').onsubmit=e=>{e.preventDefault();if(role)return;const pw=$('hPw').value,ok=isAdmin(pw);$('hPw').value='';if(!ok)return toast('Wrong password.');if(old)S=old;
+  else{const kp=nacl.box.keyPair();S={code:mk(6),sk:b64(kp.secretKey),pk:b64(kp.publicKey),wait:[],music:null,seq:0,phase:'lobby',mode:'random',mins:3,players:[],blocked:[],turn:null,pend:null,show:null,prev:null,...(v=>({mine:v.mine,gifts:v.gifts.map(([name,clue,mock])=>({id:mk(6),name,clue,mock:!!mock}))}))(openVault(pw))}}save();audio();startAdmin()};
 function join(c,name,num){audio();role='player';code=c;const j=store.get('ss-join');const same=j?.code===c&&j.k;me={id:same?j.id:mk(10),k:same?j.k:mk(16),name,num};store.set('ss-join',{code:c,...me});connect();setInterval(hello,15e3);setTimeout(()=>{if(!V)toast('No room found yet. Check the code, and that the admin page is open.')},9000)}
 const hc=location.hash.slice(1).toUpperCase(),j0=store.get('ss-join');if(/^[A-Z0-9]{6}$/.test(hc))$('jCode').value=hc;if(j0){$('jName').value=j0.name;$('jNum').value=j0.num||'';if(!$('jCode').value)$('jCode').value=j0.code}
 $('fJoin').onsubmit=e=>{e.preventDefault();const c=$('jCode').value.trim().toUpperCase(),n=$('jName').value.trim();if(!/^[A-Z0-9]{6}$/.test(c))return toast('The room code has 6 letters or numbers.');if(!n)return;const num=$('jNum').value.replace(/[^\d+]/g,'');if(num.replace('+','').length<7)return toast('Enter your full phone number.');if(role)return;e.submitter&&(e.submitter.disabled=true);setTimeout(()=>e.submitter&&(e.submitter.disabled=false),4000);join(c,n,num)};
